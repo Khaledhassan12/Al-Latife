@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#008B5B</color>
+    <color name="colorSecondary">#0094A7</color>
+
+    <color name="white">#FFFFFFFF</color>
+
+    <color name="colorBGPage">@color/white</color>
+
+    <color name="colorText">#FF000000</color>
+
+    <color name="colorIcon">#5A5A5A</color>
+
+    <color name="colorLogoSecondary">#d4af37</color>
+</resources>

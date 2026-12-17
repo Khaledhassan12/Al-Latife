@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="app/src/main/res/mipmap-xxxhdpi/icon_launcher_round.webp" alt='QuranApp logo' height="140"/>
+<img src="repo_assets/icon_launcher_round.webp" alt='QuranApp logo' height="140"/>
 
 ### QuranApp: Read and Explore
 
@@ -115,6 +115,11 @@ See [this page](/CONTRIBUTORS.md) to know about the contributors.
 
 If you want to contribute, please visit [CONTRIBUTING.md](/CONTRIBUTING.md) to learn the ways to get started.
 
+App translations are hosted at Weblate. If you want to translate the app in your language, you may visit [here](https://hosted.weblate.org/projects/QuranApp)
+
+<a href="https://hosted.weblate.org/projects/QuranApp/#compoments">
+<img src="https://hosted.weblate.org/widgets/QuranApp/-/QuranApp/horizontal-auto.svg" alt="Translation status" />
+</a>
 
 ## License
 
