@@ -68,6 +68,8 @@ object AppFiles {
     }
 
     fun writeText(path: Path, text: String) {
+        path.parent?.let { FileSystem.SYSTEM.createDirectories(it) }
+
         FileSystem.SYSTEM.write(path) {
             writeUtf8(text)
         }
@@ -84,6 +86,8 @@ object AppFiles {
     }
 
     fun move(src: Path, dst: Path) {
+        dst.parent?.let { FileSystem.SYSTEM.createDirectories(it) }
+
         try {
             FileSystem.SYSTEM.atomicMove(src, dst)
         } catch (e: Exception) {
@@ -97,6 +101,24 @@ object AppFiles {
     fun isRegularFile(path: Path): Boolean = metadata(path)?.isRegularFile == true
 
     fun size(path: Path): Long = metadata(path)?.size ?: 0L
+
+    fun treeSize(path: Path): Long {
+        val meta = metadata(path) ?: return 0L
+
+        if (meta.isRegularFile) return meta.size ?: 0L
+        if (!meta.isDirectory) return 0L
+
+        var total = 0L
+
+        for (child in FileSystem.SYSTEM.listRecursively(path)) {
+            val childMeta = metadata(child) ?: continue
+            if (childMeta.isRegularFile) {
+                total += childMeta.size ?: 0L
+            }
+        }
+
+        return total
+    }
 
     fun metadata(path: Path) = FileSystem.SYSTEM.metadataOrNull(path)
 

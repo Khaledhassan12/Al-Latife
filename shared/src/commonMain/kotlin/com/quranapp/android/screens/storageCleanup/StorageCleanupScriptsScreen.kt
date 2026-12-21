@@ -30,61 +30,62 @@ import com.quranapp.android.components.common.dialogs.AlertDialogAction
 import com.quranapp.android.components.common.dialogs.AlertDialogActionStyle
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.dr_icon_delete
-import com.quranapp.android.generated.resources.msgScriptCleanup
-import com.quranapp.android.generated.resources.nScriptsAndFonts
+import com.quranapp.android.generated.resources.item_count
+import com.quranapp.android.generated.resources.msgStorageCleanup
 import com.quranapp.android.generated.resources.nothingToCleanup
 import com.quranapp.android.generated.resources.strLabelCancel
 import com.quranapp.android.generated.resources.strLabelDelete
 import com.quranapp.android.generated.resources.titleScriptCleanup
 import com.quranapp.android.preferences.ReaderPreferences
-import com.quranapp.android.utils.app.AppFiles
+import com.quranapp.android.utils.miscellenous.formatFileSize
 import com.quranapp.android.utils.reader.QuranScriptUtils
+import com.quranapp.android.utils.reader.ScriptCleanupItem
+import com.quranapp.android.utils.reader.ScriptStorageCleanup
 import com.quranapp.android.utils.reader.getQuranScriptName
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okio.FileSystem
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-
-private data class ScriptCleanupRow(
-    val scriptKey: String,
-    val fontCount: Int,
-)
 
 @Composable
 fun StorageCleanupScriptsScreen(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues,
+    initialBytes: Long,
+    refreshTick: Int,
+    onStorageChanged: (count: Int, bytes: Long) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
 
-    var rows by remember { mutableStateOf<List<ScriptCleanupRow>>(emptyList()) }
+    var rows by remember { mutableStateOf<List<ScriptCleanupItem>>(emptyList()) }
+    var totalBytes by remember { mutableStateOf(initialBytes) }
     var rowsLoaded by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
+    val openedAtTick = remember { refreshTick }
+
+    LaunchedEffect(refreshTick) {
         withContext(Dispatchers.IO) {
-            val list = mutableListOf<ScriptCleanupRow>()
-
-            FileSystem.SYSTEM.listOrNull(QuranScriptUtils.fontDir())
-                ?.filter { AppFiles.metadata(it)?.isDirectory == true }
-                ?.forEach { dir ->
-                    val key = dir.name
-                    val info = QuranScriptUtils.getKFQPCFontDownloadedCount(key)
-
-                    if (info.downloaded > 0) {
-                        list.add(ScriptCleanupRow(scriptKey = key, fontCount = info.downloaded))
-                    }
-                }
+            val list = ScriptStorageCleanup.listRemovable()
+            val bytes = if (refreshTick == openedAtTick) {
+                initialBytes
+            } else {
+                ScriptStorageCleanup.fileBytes(list.map { it.scriptKey })
+            }
 
             withContext(Dispatchers.Main) {
                 rows = list
+                totalBytes = bytes
                 rowsLoaded = true
+                if (refreshTick != openedAtTick) {
+                    onStorageChanged(list.size, bytes)
+                }
             }
         }
     }
 
-    var pendingDelete by remember { mutableStateOf<ScriptCleanupRow?>(null) }
+    var pendingDelete by remember { mutableStateOf<ScriptCleanupItem?>(null) }
 
     val innerModifier = modifier.padding(contentPadding)
 
@@ -116,6 +117,19 @@ fun StorageCleanupScriptsScreen(
                     .fillMaxSize(),
                 contentPadding = PaddingValues(16.dp),
             ) {
+                item(key = "script_cleanup_summary") {
+                    Text(
+                        text = pluralStringResource(
+                            Res.plurals.item_count,
+                            rows.size,
+                            rows.size,
+                        ) + " · " + formatFileSize(totalBytes),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                }
+
                 items(
                     items = rows,
                     key = { it.scriptKey },
@@ -133,20 +147,23 @@ fun StorageCleanupScriptsScreen(
                                 text = row.scriptKey.getQuranScriptName(),
                                 style = MaterialTheme.typography.titleSmall,
                             )
-                            Text(
-                                text = stringResource(
-                                    Res.string.nScriptsAndFonts,
-                                    0,
-                                    row.fontCount,
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                            )
+                            if (row.fontCount > 0) {
+                                Text(
+                                    text = pluralStringResource(
+                                        Res.plurals.item_count,
+                                        row.fontCount,
+                                        row.fontCount,
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                                )
+                            }
                         }
                         IconButton(onClick = { pendingDelete = row }) {
                             Icon(
                                 painter = painterResource(Res.drawable.dr_icon_delete),
                                 contentDescription = stringResource(Res.string.strLabelDelete),
+                                tint = MaterialTheme.colorScheme.error,
                             )
                         }
                     }
@@ -175,10 +192,15 @@ fun StorageCleanupScriptsScreen(
                                     null,
                                 )
                             }
-                            AppFiles.delete(QuranScriptUtils.scriptFile(row.scriptKey))
-                            AppFiles.deleteRecursively(QuranScriptUtils.kfqpcFontDir(row.scriptKey))
+
+                            ScriptStorageCleanup.delete(row.scriptKey)
+
+                            val list = ScriptStorageCleanup.listRemovable()
+                            val bytes = ScriptStorageCleanup.fileBytes(list.map { it.scriptKey })
                             withContext(Dispatchers.Main) {
-                                rows = rows.filterNot { it.scriptKey == row.scriptKey }
+                                rows = list
+                                totalBytes = bytes
+                                onStorageChanged(list.size, bytes)
                             }
                         }
                     }
@@ -190,7 +212,7 @@ fun StorageCleanupScriptsScreen(
         if (toDelete != null) {
             Text(
                 text = stringResource(
-                    Res.string.msgScriptCleanup,
+                    Res.string.msgStorageCleanup,
                     toDelete.scriptKey.getQuranScriptName(),
                 ),
             )
