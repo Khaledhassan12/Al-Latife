@@ -333,6 +333,7 @@
     <string name="verseSyncOff">Verse sync : OFF</string>
     <string name="inPlaces" formatted="false">in %1$s</string>
     <string name="inPlacesMore" formatted="false">in %1$s &amp; %2$d more</string>
+    <string name="onboarding_step_progress">Step %1$d of %2$d</string>
     <string name="onboardDescLanguage">Personalize the app in your language. You can always change this later.</string>
     <string name="onboardDescTheme">You can always change this later.</string>
     <string name="onboardDescTranslations">You can always change this later. You can download more translations from the settings.</string>
@@ -415,6 +416,7 @@
     <string name="theme_yellow">Yellow</string>
     <string name="theme_mono">Mono</string>
     <string name="theme_amoled">Amoled</string>
+    <string name="theme_amoled_description">Use pure black surfaces in dark mode</string>
     <string name="theme_colors">Theme Colors</string>
     <string name="theme_mode">Theme Mode</string>
     <string name="dynamic_color">Dynamic Color</string>
@@ -541,4 +543,7 @@
     <string name="tajweed_tafkhim">Tafkhim (heavy)</string>
     <string name="appearance">Appearance</string>
     <string name="startHomeTab">Start tab at launch</string>
+    <string name="add">Add</string>
+    <string name="widgets">Widgets</string>
+    <string name="widget_pin_unsupported">Your launcher doesn\'t support adding widgets automatically. Add them from your home screen.</string>
 </resources>

@@ -14,16 +14,17 @@ import com.quranapp.android.platform.installAndroidFileSystem
 import com.quranapp.android.platform.installAndroidPlatform
 import com.quranapp.android.preferences.DataStoreManager
 import com.quranapp.android.preferences.migrateLegacySharedPreferencesIfNeeded
-import com.quranapp.android.preferences.repairStoredReaderPreferencesIfNeeded
+import com.quranapp.android.preferences.repairStoredPreferencesIfNeeded
 import com.quranapp.android.search.SearchIndexScheduler
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.utils.app.DownloadSourceUtils
 import com.quranapp.android.utils.app.FeatureBadgeManager
+import com.quranapp.android.utils.app.ResourceUpdateManager
+import com.quranapp.android.utils.app.UpdateManager
 import com.quranapp.android.utils.exceptions.CustomExceptionHandler
 import com.quranapp.android.utils.mediaplayer.RecitationModelManager
 import com.quranapp.android.utils.mediaplayer.WbwAudioRepository
-import com.quranapp.android.widgets.startRecitationPlayerWidgetObserver
-import com.quranapp.android.widgets.startVotdWidgetPreferenceObserver
+import com.quranapp.android.widgets.AppWidgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -47,7 +48,7 @@ class QuranApp : Application() {
         super.onCreate()
         AndroidAppContext.init(this)
 
-        installAndroidPlatform(this)
+        installAndroidPlatform(this, isPlayBuild = BuildConfig.IS_PLAY_BUILD)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             val process = getProcessName()
@@ -71,15 +72,17 @@ class QuranApp : Application() {
 
             DownloadSourceUtils.resetDownloadSourceBaseUrl()
 
+            ResourceUpdateManager.getInstance().init()
+            UpdateManager.getInstance().init()
+
             // Ensure notification channels exist without blocking main-thread startup.
             Platform.system.notificationManager
 
-            startVotdWidgetPreferenceObserver(this@QuranApp)
-            startRecitationPlayerWidgetObserver(this@QuranApp)
+            AppWidgets.startObservers(this@QuranApp)
 
             DatabaseProvider.initialize(builders)
             migrateLegacySharedPreferencesIfNeeded(this@QuranApp)
-            repairStoredReaderPreferencesIfNeeded()
+            repairStoredPreferencesIfNeeded()
 
             // Migrations
             RecitationModelManager.migrateLegacyData()

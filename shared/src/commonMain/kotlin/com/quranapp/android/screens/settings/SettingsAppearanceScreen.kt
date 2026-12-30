@@ -5,12 +5,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Badge
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -20,57 +25,80 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.alfaazplus.peacedesign.theme.colors.ThemeBlueColors
+import com.alfaazplus.peacedesign.theme.colors.ThemeDefaultColors
+import com.alfaazplus.peacedesign.theme.colors.ThemeMonoColors
+import com.alfaazplus.peacedesign.theme.colors.ThemePurpleColors
+import com.alfaazplus.peacedesign.theme.colors.ThemeRedColors
+import com.alfaazplus.peacedesign.theme.colors.ThemeVioletColors
+import com.alfaazplus.peacedesign.theme.colors.ThemeYellowColors
+import com.alfaazplus.peacedesign.ui.components.GroupedCard
+import com.alfaazplus.peacedesign.ui.components.GroupedCardCategoryLabel
+import com.alfaazplus.peacedesign.ui.components.GroupedCardDivider
+import com.alfaazplus.peacedesign.ui.components.GroupedCardRow
 import com.quranapp.android.components.common.AppBar
 import com.quranapp.android.components.common.RadioItem
 import com.quranapp.android.components.common.SwitchItem
 import com.quranapp.android.components.common.dialogs.BottomSheet
-import com.quranapp.android.components.settings.ListItemCategoryLabel
-import com.quranapp.android.components.settings.SettingsItem
 import com.quranapp.android.components.settings.SettingsThemeItem
 import com.quranapp.android.components.settings.ThemeItem
-import com.quranapp.android.components.settings.ThemeSelectorSheet
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.appearance
+import com.quranapp.android.generated.resources.dr_icon_chevron_right
 import com.quranapp.android.generated.resources.dr_icon_home
 import com.quranapp.android.generated.resources.dynamic_color
 import com.quranapp.android.generated.resources.dynamic_color_description
 import com.quranapp.android.generated.resources.startHomeTab
+import com.quranapp.android.generated.resources.strLabelSystemDefault
+import com.quranapp.android.generated.resources.strLabelThemeDark
+import com.quranapp.android.generated.resources.strLabelThemeLight
+import com.quranapp.android.generated.resources.strMsgThemeDark
+import com.quranapp.android.generated.resources.strMsgThemeDefault
 import com.quranapp.android.generated.resources.theme_amoled
+import com.quranapp.android.generated.resources.theme_amoled_description
 import com.quranapp.android.generated.resources.theme_blue
 import com.quranapp.android.generated.resources.theme_colors
 import com.quranapp.android.generated.resources.theme_default
-import com.quranapp.android.generated.resources.theme_mode
 import com.quranapp.android.generated.resources.theme_mono
 import com.quranapp.android.generated.resources.theme_purple
 import com.quranapp.android.generated.resources.theme_red
 import com.quranapp.android.generated.resources.theme_violet
 import com.quranapp.android.generated.resources.theme_yellow
 import com.quranapp.android.navigation.HomeTab
+import com.quranapp.android.platform.AppThemeMode
 import com.quranapp.android.preferences.AppPreferences
 import com.quranapp.android.theme.ThemeUtils
-import com.quranapp.android.theme.colors.ThemeAmoledColors
-import com.quranapp.android.theme.colors.ThemeBlueColors
-import com.quranapp.android.theme.colors.ThemeDefaultColors
-import com.quranapp.android.theme.colors.ThemeMonoColors
-import com.quranapp.android.theme.colors.ThemePurpleColors
-import com.quranapp.android.theme.colors.ThemeRedColors
-import com.quranapp.android.theme.colors.ThemeVioletColors
-import com.quranapp.android.theme.colors.ThemeYellowColors
-import com.quranapp.android.theme.observeDarkTheme
-import com.quranapp.android.theme.observeIsDynamicColor
-import com.quranapp.android.theme.observeThemeColor
-import com.quranapp.android.theme.observeThemeMode
+import com.quranapp.android.theme.observeThemeState
 import com.quranapp.android.utils.app.FeatureBadgeManager
 import com.quranapp.android.utils.app.FeatureNode
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+
+private val themeModeItems = listOf(
+    Triple(
+        AppThemeMode.System,
+        Res.string.strLabelSystemDefault,
+        Res.string.strMsgThemeDefault,
+    ),
+    Triple(
+        AppThemeMode.Dark,
+        Res.string.strLabelThemeDark,
+        Res.string.strMsgThemeDark,
+    ),
+    Triple(
+        AppThemeMode.Light,
+        Res.string.strLabelThemeLight,
+        null,
+    ),
+)
 
 private val cachedThemeColorItems: List<ThemeItem> by lazy {
     listOf(
         ThemeItem(ThemeUtils.THEME_COLOR_DEFAULT, Res.string.theme_default, ThemeDefaultColors()),
-        ThemeItem(ThemeUtils.THEME_COLOR_AMOLED, Res.string.theme_amoled, ThemeAmoledColors()),
         ThemeItem(ThemeUtils.THEME_COLOR_BLUE, Res.string.theme_blue, ThemeBlueColors()),
         ThemeItem(ThemeUtils.THEME_COLOR_RED, Res.string.theme_red, ThemeRedColors()),
         ThemeItem(ThemeUtils.THEME_COLOR_PURPLE, Res.string.theme_purple, ThemePurpleColors()),
@@ -86,16 +114,13 @@ fun themeColorItems(): List<ThemeItem> = cachedThemeColorItems
 @Composable
 fun SettingsAppearanceScreen() {
     val themeItems = remember { themeColorItems() }
-    val themeRows = remember(themeItems) { themeItems.chunked(4) }
+    val themeItemRows = remember(themeItems) { themeItems.chunked(3) }
 
     val coroutineScope = rememberCoroutineScope()
-    val isDarkTheme = ThemeUtils.observeDarkTheme()
-    val themeMode = ThemeUtils.observeThemeMode()
-    val themeColor = ThemeUtils.observeThemeColor()
-    val isDynamicColor = ThemeUtils.observeIsDynamicColor()
+    val theme = ThemeUtils.observeThemeState()
     val startHomeTab = AppPreferences.observeStartHomeTab()
+    val dynamicColorSupported = ThemeUtils.isDynamicColorSupported()
 
-    var showThemeBottomSheet by rememberSaveable { mutableStateOf(false) }
     var showStartTabSheet by rememberSaveable { mutableStateOf(false) }
     val badgeState by FeatureBadgeManager.state.collectAsState()
 
@@ -103,47 +128,80 @@ fun SettingsAppearanceScreen() {
         topBar = { AppBar(title = stringResource(Res.string.appearance)) },
     ) { paddingValues ->
         Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier
-                .fillMaxHeight()
+                .fillMaxSize()
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
-                .padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 150.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SettingsItem(
-                title = Res.string.theme_mode,
-                subtitle = ThemeUtils.resolveThemeModeLabel(themeMode),
-            ) { showThemeBottomSheet = true }
+            GroupedCard {
+                Column(modifier = Modifier.selectableGroup()) {
+                    themeModeItems.forEachIndexed { index, [mode, title, description] ->
+                        RadioItem(
+                            title = title,
+                            subtitle = description,
+                            selected = theme.themeMode == mode,
+                            shape = null,
+                            onClick = {
+                                coroutineScope.launch {
+                                    ThemeUtils.setThemeMode(mode)
+                                    ThemeUtils.applyNightMode(mode)
+                                }
+                            },
+                        )
 
-            if (ThemeUtils.isDynamicColorSupported()) {
-                SwitchItem(
-                    title = Res.string.dynamic_color,
-                    subtitle = Res.string.dynamic_color_description,
-                    checked = isDynamicColor,
-                ) {
-                    coroutineScope.launch {
-                        ThemeUtils.setDynamicColor(it)
+                        if (index < themeModeItems.lastIndex) {
+                            GroupedCardDivider(startPadding = 16.dp)
+                        }
                     }
                 }
             }
 
-            if (!ThemeUtils.isDynamicColorSupported() || !isDynamicColor) {
-                ListItemCategoryLabel(title = stringResource(Res.string.theme_colors))
+            GroupedCard {
+                if (dynamicColorSupported) {
+                    SwitchItem(
+                        title = Res.string.dynamic_color,
+                        subtitle = Res.string.dynamic_color_description,
+                        checked = theme.isDynamicColor,
+                    ) {
+                        coroutineScope.launch {
+                            ThemeUtils.setDynamicColor(it)
+                        }
+                    }
 
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    GroupedCardDivider(startPadding = 16.dp)
+                }
+
+                SwitchItem(
+                    title = Res.string.theme_amoled,
+                    subtitle = Res.string.theme_amoled_description,
+                    checked = theme.isAmoled,
+                    enabled = theme.isDarkTheme,
                 ) {
-                    themeRows.forEach { rowItems ->
+                    coroutineScope.launch {
+                        ThemeUtils.setAmoled(it)
+                    }
+                }
+            }
+
+            if (!dynamicColorSupported || !theme.isDynamicColor) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    GroupedCardCategoryLabel(title = stringResource(Res.string.theme_colors))
+
+                    themeItemRows.forEach { rowItems ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             rowItems.forEach { themeItem ->
                                 Box(modifier = Modifier.weight(1f)) {
                                     SettingsThemeItem(
                                         themeItem = themeItem,
-                                        isDarkTheme = isDarkTheme,
-                                        currentThemeColor = themeColor,
+                                        isDarkTheme = theme.isDarkTheme,
+                                        currentThemeColor = theme.themeColor,
                                     ) {
                                         coroutineScope.launch {
                                             ThemeUtils.setThemeColor(it)
@@ -152,7 +210,7 @@ fun SettingsAppearanceScreen() {
                                 }
                             }
 
-                            repeat(4 - rowItems.size) {
+                            repeat(3 - rowItems.size) {
                                 Spacer(modifier = Modifier.weight(1f))
                             }
                         }
@@ -160,18 +218,41 @@ fun SettingsAppearanceScreen() {
                 }
             }
 
-            SettingsItem(
-                title = Res.string.startHomeTab,
-                subtitle = startHomeTab.label,
-                icon = Res.drawable.dr_icon_home,
-                showBadge = badgeState.shouldShow(FeatureNode.HOME_START_TAB),
-            ) {
-                FeatureBadgeManager.markSeen(FeatureNode.HOME_START_TAB)
-                showStartTabSheet = true
+            GroupedCard {
+                val showStartTabBadge = badgeState.shouldShow(FeatureNode.HOME_START_TAB)
+
+                GroupedCardRow(
+                    title = stringResource(Res.string.startHomeTab),
+                    subtitle = stringResource(startHomeTab.label),
+                    leading = {
+                        Icon(
+                            modifier = Modifier.size(24.dp),
+                            painter = painterResource(Res.drawable.dr_icon_home),
+                            contentDescription = null,
+                        )
+                    },
+                    trailing = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            if (showStartTabBadge) {
+                                Badge(containerColor = colorScheme.primary)
+                            }
+
+                            Icon(
+                                painter = painterResource(Res.drawable.dr_icon_chevron_right),
+                                contentDescription = null,
+                            )
+                        }
+                    },
+                    onClick = {
+                        FeatureBadgeManager.markSeen(FeatureNode.HOME_START_TAB)
+                        showStartTabSheet = true
+                    },
+                )
             }
         }
-
-        ThemeSelectorSheet(showThemeBottomSheet) { showThemeBottomSheet = false }
 
         StartHomeTabSheet(
             isOpen = showStartTabSheet,

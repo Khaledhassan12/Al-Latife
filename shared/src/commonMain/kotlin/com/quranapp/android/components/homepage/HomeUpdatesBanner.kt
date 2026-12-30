@@ -36,6 +36,7 @@ import com.quranapp.android.generated.resources.dr_icon_update_app
 import com.quranapp.android.generated.resources.nUpdates
 import com.quranapp.android.generated.resources.strLabelUpdate
 import com.quranapp.android.generated.resources.strTitleRecitations
+import com.quranapp.android.generated.resources.strTitleScripts
 import com.quranapp.android.generated.resources.strTitleTranslations
 import com.quranapp.android.generated.resources.updateAvailable
 import com.quranapp.android.generated.resources.whats_new
@@ -46,6 +47,7 @@ import com.quranapp.android.utils.app.MockUpdateManager
 import com.quranapp.android.utils.app.UpdateBannerDecision
 import com.quranapp.android.utils.app.UpdateManager
 import com.quranapp.android.utils.mediaplayer.RecitationVersionManager
+import com.quranapp.android.utils.reader.FontVersionManager
 import com.quranapp.android.utils.translation.TranslationVersionManager
 import com.quranapp.android.utils.wbw.WbwVersionManager
 import org.jetbrains.compose.resources.painterResource
@@ -58,14 +60,16 @@ internal data class HomeUpdatesSummary(
     val recitationCount: Int,
     val translationCount: Int,
     val wbwCount: Int,
+    val fontCount: Int,
 ) {
     val showAppUpdate: Boolean = bannerDecision.showInlineBanner
-    val hasResourceUpdates: Boolean = recitationCount > 0 || translationCount > 0 || wbwCount > 0
+    val hasResourceUpdates: Boolean = recitationCount > 0 || translationCount > 0 || wbwCount > 0 || fontCount > 0
     val hasAnyUpdate: Boolean = showAppUpdate || hasResourceUpdates
     val updateCount: Int = (if (showAppUpdate) 1 else 0) +
             (if (recitationCount > 0) 1 else 0) +
             (if (translationCount > 0) 1 else 0) +
-            (if (wbwCount > 0) 1 else 0)
+            (if (wbwCount > 0) 1 else 0) +
+            (if (fontCount > 0) 1 else 0)
 }
 
 @Composable
@@ -82,22 +86,26 @@ internal fun rememberHomeUpdatesSummary(
         recitationManager.refreshOutdatedState()
         translationManager.refreshOutdatedState()
         wbwManager.refreshOutdatedState()
+        FontVersionManager.refreshOutdatedState()
     }
 
     val recitationState by recitationManager.updateUiState.collectAsState()
     val translationState by translationManager.updateUiState.collectAsState()
     val wbwState by wbwManager.updateUiState.collectAsState()
+    val fontUpdates by FontVersionManager.availableUpdates.collectAsState()
 
     val mockResources = remember { MockUpdateManager.mockResourceCounts() }
     val recitationCount = mockResources?.recitations ?: recitationState.outdatedReciters.size
     val translationCount = mockResources?.translations ?: translationState.outdatedSlugs.size
     val wbwCount = mockResources?.wbw ?: wbwState.outdatedLanguageIds.size
+    val fontCount = mockResources?.fonts ?: fontUpdates.size
 
     return HomeUpdatesSummary(
         bannerDecision = bannerDecision,
         recitationCount = recitationCount,
         translationCount = translationCount,
         wbwCount = wbwCount,
+        fontCount = fontCount,
     )
 }
 
@@ -180,7 +188,7 @@ fun HomeUpdatesBanner() {
                                 },
                                 onClick = {
                                     if (bannerDecision.hasNotes) showNotesSheet = true
-                                    else updateManager.openPlayStore()
+                                    else updateManager.openAppUpdateListing()
                                 },
                             )
                         }
@@ -227,6 +235,20 @@ fun HomeUpdatesBanner() {
                             )
                         }
                     }
+
+                    if (summary.fontCount > 0) {
+                        add {
+                            UpdateListRow(
+                                title = stringResource(Res.string.strTitleScripts),
+                                subtitle = pluralStringResource(
+                                    Res.plurals.nUpdates,
+                                    summary.fontCount,
+                                    summary.fontCount,
+                                ),
+                                onClick = { openRoute(SettingRoutes.SCRIPT) },
+                            )
+                        }
+                    }
                 }
 
                 rows.forEachIndexed { index, row ->
@@ -242,7 +264,7 @@ fun HomeUpdatesBanner() {
             isOpen = true,
             updates = bannerDecision.availableUpdates,
             onDismiss = { showNotesSheet = false },
-            onUpdateClick = { updateManager.openPlayStore() },
+            onUpdateClick = { updateManager.openAppUpdateListing() },
         )
     }
 }

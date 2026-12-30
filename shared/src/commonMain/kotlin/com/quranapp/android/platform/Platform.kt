@@ -5,6 +5,7 @@ import com.quranapp.android.platform.files.ExternalFiles
 import com.quranapp.android.platform.mediaplayer.MediaPlayer
 import com.quranapp.android.platform.notification.NotificationManager
 import com.quranapp.android.platform.shortcut.ShortcutManager
+import com.quranapp.android.platform.widget.WidgetManager
 import com.quranapp.android.task.TaskManager
 import com.quranapp.platform.AppImageLoader
 import kotlin.concurrent.Volatile
@@ -57,6 +58,7 @@ interface AppFileSystem {
 interface AppLinks {
     fun browse(url: String)
     fun openStore(packageName: String? = null)
+    fun openAppUpdateListing()
     fun storeWebLink(packageName: String? = null): String
     fun shareText(text: String, chooserTitle: String? = null)
     fun shareImage(uri: String, chooserTitle: String? = null)
@@ -82,6 +84,7 @@ interface SystemServices {
     val notificationManager: NotificationManager
     val shortcutManager: ShortcutManager
     val clipboardManager: ClipboardManager
+    val widgetManager: WidgetManager
 }
 
 object Platform {

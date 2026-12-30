@@ -118,7 +118,7 @@ class ScriptFontsDownloadWorker() : TaskWorker {
 
             val fontsDir = QuranScriptUtils.kfqpcFontDir(scriptKey).toFile()
 
-            extractFonts(context, scriptKey, tempFile.toFile(), fontsDir)
+            extractFonts(context, scriptKey, fontInfo.version, tempFile.toFile(), fontsDir)
             
             if (!scriptKey.isScriptReady()) {
                 throw IllegalStateException("Font pack import incomplete for $scriptKey")
@@ -133,6 +133,7 @@ class ScriptFontsDownloadWorker() : TaskWorker {
     private suspend fun extractFonts(
         context: TaskContext,
         scriptKey: String,
+        scriptVersion: Int,
         tempFile: File,
         fontsDir: File
     ) {
@@ -142,7 +143,14 @@ class ScriptFontsDownloadWorker() : TaskWorker {
             fontsDir.mkdirs()
         }
 
-        TarArchiveInputStream(GZIPInputStream(tempFile.inputStream().buffered())).use { tarIn ->
+        val profile = Platform.environment.deviceProfile
+
+        TarArchiveInputStream(
+            GZIPInputStream(
+                tempFile.inputStream().buffered(profile.ioBufferBytes),
+                profile.decompressBufferBytes,
+            ),
+        ).use { tarIn ->
             var entry = tarIn.nextEntry
             while (entry != null) {
                 if (context.isCancelled) throw CancellationException("Font extraction cancelled")
@@ -157,7 +165,7 @@ class ScriptFontsDownloadWorker() : TaskWorker {
                 if (ScriptDataImporter.isScriptTableEntry(baseName)) {
                     val externalDb = DatabaseProvider.getExternalQuranDatabase()
                     val nonClosingEntrySource = object : Source {
-                        private val scratch = ByteArray(DEFAULT_BUFFER_SIZE)
+                        private val scratch = ByteArray(profile.decompressBufferBytes)
 
                         override fun read(sink: Buffer, byteCount: Long): Long {
                             val toRead = minOf(byteCount, scratch.size.toLong()).toInt()
@@ -174,12 +182,20 @@ class ScriptFontsDownloadWorker() : TaskWorker {
 
                     when (baseName) {
                         ScriptDataImporter.AYAH_WORDS_TSV -> {
-                            ScriptDataImporter.importWordsReplacing(
-                                input = nonClosingEntrySource,
-                                scriptId = FontsManifestManager.wordScriptId(scriptKey),
-                                db = externalDb,
-                                registry = DatabaseProvider.getScriptRegistry(),
-                            )
+                            val registry = DatabaseProvider.getScriptRegistry()
+                            val wordOwnerId = FontsManifestManager.wordScriptId(scriptKey)
+                            val preserveNewerParentWords = wordOwnerId != scriptKey &&
+                                registry.hasWords(wordOwnerId) &&
+                                FontVersionManager.getInstalledVersion(wordOwnerId) > scriptVersion
+
+                            if (!preserveNewerParentWords) {
+                                ScriptDataImporter.importWordsReplacing(
+                                    input = nonClosingEntrySource,
+                                    scriptId = wordOwnerId,
+                                    db = externalDb,
+                                    registry = registry,
+                                )
+                            }
                         }
 
                         ScriptDataImporter.MUSHAF_MAP_TSV -> {
@@ -202,8 +218,8 @@ class ScriptFontsDownloadWorker() : TaskWorker {
 
                 val outFile = File(fontsDir, entry.name)
                 outFile.parentFile?.mkdirs()
-                outFile.outputStream().buffered().use { out ->
-                    tarIn.copyTo(out)
+                outFile.outputStream().buffered(profile.ioBufferBytes).use { out ->
+                    tarIn.copyTo(out, profile.ioBufferBytes)
                 }
 
                 entry = tarIn.nextEntry

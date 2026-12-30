@@ -31,7 +31,7 @@ Play Store builds use the `play` build type (`bundlePlay` / `assemblePlay`) and 
 
 - **`composeResources` strings are not Android-escaped:** Compose Multiplatform only unescapes `\n`, `\t`, `\uXXXX`, and `\\`; anything else (`\'`, `\"`, `\?`, `\@`) renders with a literal backslash, and quote-wrapping is kept verbatim. Write `'`, `"`, `?`, `@` plainly in `shared/src/commonMain/composeResources/**/strings.xml` (only XML escapes like `&amp;`/`&lt;` are needed). Native `shared/src/androidMain/res/` strings still need Android escaping, so don't copy strings between the two without converting.
 
-- **Packaged `available_fonts_info.json` is generated:** edit `inventory/fonts/available_fonts_info.json`. The APK copy is overwritten by `syncPackagedFontsCatalog`.
+- **Packaged `available_fonts_info.json` is generated:** edit `inventory/fonts/available_fonts_info.json`. The APK copy is overwritten by `syncPackagedFontsCatalog`, which also derives `prebuilt` from `composeResources/files/atlas/<id>/` and downloads/caches preview images from `preview_*_url` into `composeResources/files/fonts/previews/<id>[_dark].webp`.
 
 - **jsDelivr `@master` can serve a stale script pack:** atlas zips on `ghraw://.../master/...` may still be the previous file after the inventory repo is updated. A pack without `ayah_words.tsv` / `mushaf_map.tsv` must fail download so another mirror can be tried. Handled in `AtlasDownloadWorker` via `downloadTo(..., validate)`. Remove when inventory URLs are pinned to a commit or content hash.
 
@@ -40,3 +40,8 @@ Play Store builds use the `play` build type (`bundlePlay` / `assemblePlay`) and 
 - **Do not replace the on-disk `quranapp` database before copying legacy script tables:** existing users still have `ayah_words` / `mushaf_map` there. `ScriptLegacyCopy` must run first; a failed copy must leave the old file in place. IndoPak with a blank variant used the 16-line map.
 
 - **`surah_search_aliases` needs the Room index name:** a table-level `UNIQUE (surah_no, lang_code, alias)` is not enough. The bundled DB must also contain `index_surah_search_aliases_surah_no_lang_code_alias`, or Room crashes on open with `Pre-packaged database has an invalid schema`.
+
+## Cold-start DataStore reads
+
+- **Non-Activity entry points must await `DataStoreManager`:** `QuranApp.onCreate()` calls `DataStoreManager.initAsync()`, and `DataStoreManager.read()` returns default values until the first load finishes. `BaseActivity` awaits it for UI, but background entry points (WorkManager workers, Glance widgets) bypass `BaseActivity` and will silently read defaults (e.g., `votd_reminder_enabled = false`, wrong theme/script, or regenerating VOTD).
+  - Handled by `DataStoreManager.awaitLoadedAsync()` in `AndroidTaskWorkerAdapter.doWork()`, `VotdGlanceWidget.provideGlance()`, and `RecitationPlayerGlanceWidget.provideGlance()`. Use `DataStoreManager.readFirst()` or call `awaitLoadedAsync()` in any new cold-start entry point.
