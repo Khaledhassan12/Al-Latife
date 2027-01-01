@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quranapp.android.models.ReferenceThumbnail
 import com.quranapp.android.models.ReferenceVerseModel
+import com.alfaazplus.peacedesign.ui.components.PeaceBottomSheetMenuDefaults
 import com.quranapp.android.components.common.AppBar
 import com.quranapp.android.components.common.BottomSheetMenu
 import com.quranapp.android.components.common.BottomSheetMenuItem
@@ -51,7 +52,8 @@ import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.alphabetically
 import com.quranapp.android.generated.resources.chronological
 import com.quranapp.android.generated.resources.dr_icon_sort
-import com.quranapp.android.generated.resources.ic_check
+import com.alfaazplus.peacedesign.resources.Res as PeaceRes
+import com.alfaazplus.peacedesign.resources.ic_check
 import com.quranapp.android.generated.resources.sortBy
 import com.quranapp.android.generated.resources.strHintSearchProphet
 import com.quranapp.android.generated.resources.strMsgDuaOf
@@ -195,15 +197,16 @@ fun PropheticDuasScreen(title: String? = null) {
 
                     Text(
                         text = label,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = PeaceBottomSheetMenuDefaults.labelStyle,
                         color = contentColor,
                         modifier = Modifier.weight(1f),
                     )
                     if (selected) {
                         Icon(
-                            painter = painterResource(Res.drawable.ic_check),
+                            painter = painterResource(PeaceRes.drawable.ic_check),
                             contentDescription = null,
                             tint = contentColor,
+                            modifier = Modifier.size(PeaceBottomSheetMenuDefaults.iconSize),
                         )
                     }
                 },

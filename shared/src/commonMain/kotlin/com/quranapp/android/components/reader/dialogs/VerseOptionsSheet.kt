@@ -1,8 +1,8 @@
 package com.quranapp.android.components.reader.dialogs
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.alfaazplus.peacedesign.ui.components.PeaceBottomSheetMenuDefaults
 import com.quranapp.android.api.ApiConfig
 import com.quranapp.android.components.common.BottomSheetMenu
 import com.quranapp.android.components.common.BottomSheetMenuItem
@@ -25,7 +26,8 @@ import com.quranapp.android.generated.resources.dr_icon_footnote
 import com.quranapp.android.generated.resources.dr_icon_report_problem
 import com.quranapp.android.generated.resources.dr_icon_share
 import com.quranapp.android.generated.resources.ic_book_copy
-import com.quranapp.android.generated.resources.ic_check
+import com.alfaazplus.peacedesign.resources.Res as PeaceRes
+import com.alfaazplus.peacedesign.resources.ic_check
 import com.quranapp.android.generated.resources.ic_image
 import com.quranapp.android.generated.resources.ic_library
 import com.quranapp.android.generated.resources.noFootnotesForThisVerse
@@ -180,20 +182,22 @@ private fun VerseOptionsMenuContent(
                             painter = painterResource(Res.drawable.ic_library),
                             contentDescription = label,
                             tint = itemColor,
+                            modifier = Modifier.size(PeaceBottomSheetMenuDefaults.iconSize),
                         )
 
                         Text(
                             text = label,
                             color = itemColor,
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = PeaceBottomSheetMenuDefaults.labelStyle,
                             modifier = Modifier.weight(1f),
                         )
 
                         if (isInCollection) {
                             Icon(
-                                painter = painterResource(Res.drawable.ic_check),
+                                painter = painterResource(PeaceRes.drawable.ic_check),
                                 contentDescription = null,
                                 tint = itemColor,
+                                modifier = Modifier.size(PeaceBottomSheetMenuDefaults.iconSize),
                             )
                         }
                     },
